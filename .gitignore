@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+backend/data/
+*.sqlite3
+*.sqlite3-*
+node_modules/
+dist/
+.env
+.env.local
+.DS_Store
+.playwright-cli/
+output/playwright/
