@@ -4,7 +4,16 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Query, Response, status
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    StringConstraints,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from .db import CATEGORIES, connect, initialize
 
@@ -18,9 +27,20 @@ class TransactionInput(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     kind: Kind
     category: str
-    amount: Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+    amount: Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
     occurred_on: Annotated[date, Field(ge=date(1000, 1, 1))]
     note: Annotated[str, StringConstraints(max_length=200)] = ""
+
+    @field_validator("amount", mode="wrap")
+    @classmethod
+    def validate_amount(cls, value: object, handler: ValidatorFunctionWrapHandler) -> Decimal:
+        try:
+            return handler(value)
+        except ValidationError as error:
+            detail = error.errors()[0]
+            if detail["type"] != "greater_than":
+                raise
+            raise PydanticCustomError("greater_than", "金额必须大于 {gt}", detail["ctx"]) from error
 
     @model_validator(mode="after")
     def validate_category(self):

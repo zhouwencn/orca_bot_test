@@ -28,6 +28,8 @@ npm run dev
 
 前端生产构建执行 `npm run build`。运行 `npm run preview` 可以在本地预览构建结果，API 仍由后端提供。
 
+在 `backend` 目录执行 `uv run --locked python -m unittest discover -s tests -v` 运行后端测试。测试使用临时账本。
+
 ## 产品规则
 
 - 流水包含名称、日期、类型、分类、金额和可选备注。金额以人民币录入，必须大于 0，最多两位小数。分类须与收入或支出类型匹配。
