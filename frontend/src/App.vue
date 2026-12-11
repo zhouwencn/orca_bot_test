@@ -25,6 +25,7 @@ const page = ref(1)
 const kind = ref('')
 const category = ref('')
 const search = ref('')
+const searchQuery = ref('')
 const refresh = ref(0)
 const editorOpen = ref(false)
 const editedRecord = ref(null)
@@ -72,6 +73,8 @@ function selectKind(value) {
 function clearFilters() {
   kind.value = ''
   category.value = ''
+  search.value = ''
+  page.value = 1
 }
 
 async function loadCategories() {
@@ -88,7 +91,16 @@ function reload() {
   refresh.value += 1
 }
 
-watch([month, kind, category, search], () => { page.value = 1 }, { flush: 'sync' })
+watch(search, (value, _previous, onCleanup) => {
+  if (!value) {
+    searchQuery.value = ''
+    return
+  }
+  const timer = window.setTimeout(() => { searchQuery.value = value }, 250)
+  onCleanup(() => window.clearTimeout(timer))
+}, { flush: 'sync' })
+
+watch([month, kind, category, searchQuery], () => { page.value = 1 }, { flush: 'sync' })
 
 watch([month, refresh], async ([selectedMonth], _previous, onCleanup) => {
   const controller = new AbortController()
@@ -101,7 +113,7 @@ watch([month, refresh], async ([selectedMonth], _previous, onCleanup) => {
   }
 }, { immediate: true })
 
-const listSources = [month, kind, category, search, page, refresh]
+const listSources = [month, kind, category, searchQuery, page, refresh]
 watch(listSources, async (values, _previous, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
@@ -111,7 +123,7 @@ watch(listSources, async (values, _previous, onCleanup) => {
   const query = new URLSearchParams({ month: month.value, page: page.value, page_size: pageSize })
   if (kind.value) query.set('kind', kind.value)
   if (category.value) query.set('category', category.value)
-  if (search.value) query.set('q', search.value)
+  if (searchQuery.value) query.set('q', searchQuery.value)
   listLoading.value = true
   listError.value = ''
 
@@ -153,10 +165,7 @@ async function saveTransaction(body) {
     const record = await request(path, { body, method: id ? 'PUT' : 'POST' })
     if (!id || month.value !== record.occurred_on.slice(0, 7)) {
       month.value = record.occurred_on.slice(0, 7)
-      kind.value = ''
-      category.value = ''
-      search.value = ''
-      page.value = 1
+      clearFilters()
     }
     editorOpen.value = false
     refresh.value += 1
