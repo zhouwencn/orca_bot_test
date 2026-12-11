@@ -25,7 +25,6 @@ const page = ref(1)
 const kind = ref('')
 const category = ref('')
 const search = ref('')
-const searchQuery = ref('')
 const refresh = ref(0)
 const editorOpen = ref(false)
 const editedRecord = ref(null)
@@ -91,16 +90,7 @@ function reload() {
   refresh.value += 1
 }
 
-watch(search, (value, _previous, onCleanup) => {
-  if (!value) {
-    searchQuery.value = ''
-    return
-  }
-  const timer = window.setTimeout(() => { searchQuery.value = value }, 250)
-  onCleanup(() => window.clearTimeout(timer))
-}, { flush: 'sync' })
-
-watch([month, kind, category, searchQuery], () => { page.value = 1 }, { flush: 'sync' })
+watch([month, kind, category, search], () => { page.value = 1 }, { flush: 'sync' })
 
 watch([month, refresh], async ([selectedMonth], _previous, onCleanup) => {
   const controller = new AbortController()
@@ -113,7 +103,7 @@ watch([month, refresh], async ([selectedMonth], _previous, onCleanup) => {
   }
 }, { immediate: true })
 
-const listSources = [month, kind, category, searchQuery, page, refresh]
+const listSources = [month, kind, category, search, page, refresh]
 watch(listSources, async (values, _previous, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
@@ -123,7 +113,7 @@ watch(listSources, async (values, _previous, onCleanup) => {
   const query = new URLSearchParams({ month: month.value, page: page.value, page_size: pageSize })
   if (kind.value) query.set('kind', kind.value)
   if (category.value) query.set('category', category.value)
-  if (searchQuery.value) query.set('q', searchQuery.value)
+  if (search.value) query.set('q', search.value)
   listLoading.value = true
   listError.value = ''
 
