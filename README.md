@@ -30,6 +30,8 @@ npm run dev
 
 在 `backend` 目录执行 `uv run --locked python -m unittest discover -s tests -v` 运行后端测试。测试使用临时账本。
 
+验证「重置筛选」时，先用临时 `LEDGER_DB_PATH` 启动后端，生成独立的演示流水。再在 `frontend` 目录执行 `node --test tests/reset-filters.test.js`。测试在 Node 中渲染实际 Vue 组件。若后端使用独立端口，用 `LEDGER_API_URL` 指定 API 地址，例如 `http://127.0.0.1:18844`。
+
 ## 产品规则
 
 - 流水包含名称、日期、类型、分类、金额和可选备注。金额以人民币录入，必须大于 0，最多两位小数。分类须与收入或支出类型匹配。
