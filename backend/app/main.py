@@ -91,7 +91,7 @@ def summary(month: Month):
         expenses = connection.execute("""
             SELECT category, SUM(amount_cents) AS amount_cents
             FROM transactions
-            WHERE kind = 'expense' AND occurred_on > ? AND occurred_on <= ?
+            WHERE kind = 'expense' AND occurred_on BETWEEN ? AND ?
             GROUP BY category
             ORDER BY amount_cents DESC, category
         """, month_bounds).fetchall()
