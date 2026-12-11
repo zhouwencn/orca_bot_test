@@ -101,9 +101,13 @@ watch([month, refresh], async ([selectedMonth], _previous, onCleanup) => {
   }
 }, { immediate: true })
 
-watch([month, kind, category, search, page, refresh], async (_values, _previous, onCleanup) => {
+const listSources = [month, kind, category, search, page, refresh]
+watch(listSources, async (values, _previous, onCleanup) => {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
+  // Vue batches watcher updates, so the query can change before cleanup runs.
+  const isCurrent = () => !controller.signal.aborted &&
+    listSources.every((source, index) => source.value === values[index])
   const query = new URLSearchParams({ month: month.value, page: page.value, page_size: pageSize })
   if (kind.value) query.set('kind', kind.value)
   if (category.value) query.set('category', category.value)
@@ -113,12 +117,18 @@ watch([month, kind, category, search, page, refresh], async (_values, _previous,
 
   try {
     const result = await request(`/transactions?${query}`, { signal: controller.signal })
-    records.value = result.items
+    if (!isCurrent()) return
     total.value = result.total
+    const lastPage = pageCount.value
+    if (page.value > lastPage) {
+      page.value = lastPage
+      return
+    }
+    records.value = result.items
   } catch (error) {
-    if (!controller.signal.aborted) listError.value = `流水加载失败。${error.message}`
+    if (isCurrent()) listError.value = `流水加载失败。${error.message}`
   } finally {
-    if (!controller.signal.aborted) listLoading.value = false
+    if (isCurrent()) listLoading.value = false
   }
 }, { immediate: true })
 
