@@ -69,8 +69,8 @@ onMounted(() => dialog.value.showModal())
         <div class="form-grid">
           <label class="form-field">
             <span>金额（元）</span>
-            <input v-model="form.amount" type="number" min="0" max="99999999.99" step="0.01"
-              inputmode="decimal" placeholder="0.00" required />
+            <input v-model="form.amount" type="number" min="0.01" max="99999999.99" step="0.01"
+              inputmode="decimal" placeholder="0.01" required />
           </label>
           <label class="form-field">
             <span>日期</span>
