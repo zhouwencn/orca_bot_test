@@ -12,5 +12,5 @@ package = false
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.0,<3",
+    "httpx2>=2,<3",
 ]

@@ -111,7 +111,7 @@ def summary(month: Month):
         expenses = connection.execute("""
             SELECT category, SUM(amount_cents) AS amount_cents
             FROM transactions
-            WHERE kind = 'expense' AND occurred_on > ? AND occurred_on <= ?
+            WHERE kind = 'expense' AND occurred_on BETWEEN ? AND ?
             GROUP BY category
             ORDER BY amount_cents DESC, category
         """, month_bounds).fetchall()
@@ -182,14 +182,15 @@ def create_transaction(payload: TransactionInput):
 
 @app.put("/api/transactions/{transaction_id}", response_model=Transaction)
 def update_transaction(transaction_id: TransactionId, payload: TransactionInput):
+    note = payload.note if "note" in payload.model_fields_set else None
     with connect() as connection:
         row = connection.execute("""
             UPDATE transactions
             SET title = ?, kind = ?, category = ?, amount_cents = ?, occurred_on = ?,
-                note = COALESCE(NULLIF(?, ''), note)
+                note = COALESCE(?, note)
             WHERE id = ?
             RETURNING *
-        """, (*transaction_values(payload), payload.note, transaction_id)).fetchone()
+        """, (*transaction_values(payload), note, transaction_id)).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="找不到这笔流水")
         return dict(row)
